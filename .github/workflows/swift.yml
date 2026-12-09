@@ -1,0 +1,137 @@
+name: build-ipa
+
+# Chọn máy build ngay trên web (không cần sửa file). macos-13 / macos-14 đã bị GitHub gỡ.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Máy build"
+        required: true
+        default: "macos-15"
+        type: choice
+        options: ["macos-15", "macos-15-intel", "macos-26", "macos-latest"]
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Xem môi trường
+        run: |
+          echo "runner = ${{ inputs.runner || 'macos-15' }}"
+          sw_vers
+          uname -m
+          xcodebuild -version
+
+      - name: Chuẩn hoá project
+        run: |
+          set -e
+          mkdir -p DDoSDark
+          find . -name "*.swift" -not -path "./DDoSDark/*" -not -path "./.git/*" -exec cp {} DDoSDark/ \;
+          if [ ! -f DDoSDark/Theme.swift ]; then
+            echo "Thieu Theme.swift -> tao lai"
+            echo 'aW1wb3J0IFN3aWZ0VUkKCmVudW0gVGhlbWUgewogICAgc3RhdGljIGxldCBiZyAgICAgID0gQ29sb3IocmVkOiAwLjAzMSwgZ3JlZW46IDAuMDQ3LCBibHVlOiAwLjA4NikKICAgIHN0YXRpYyBsZXQgYmcyICAgICA9IENvbG9yKHJlZDogMC4wNDcsIGdyZWVuOiAwLjA4NiwgYmx1ZTogMC4xNjgpCiAgICBzdGF0aWMgbGV0IGNhcmQgICAgPSBDb2xvcihyZWQ6IDAuMDY2LCBncmVlbjogMC4xMDksIGJsdWU6IDAuMTk2KQogICAgc3RhdGljIGxldCBzdHJva2UgID0gQ29sb3IocmVkOiAwLjE0OSwgZ3JlZW46IDAuMjQ3LCBibHVlOiAwLjQ0MykKICAgIHN0YXRpYyBsZXQgYWNjZW50ICA9IENvbG9yKHJlZDogMC4xNzYsIGdyZWVuOiAwLjQ4NiwgYmx1ZTogMS4wKQogICAgc3RhdGljIGxldCBjeWFuICAgID0gQ29sb3IocmVkOiAwLjE5NiwgZ3JlZW46IDAuODQ3LCBibHVlOiAxLjApCiAgICBzdGF0aWMgbGV0IGRhbmdlciAgPSBDb2xvcihyZWQ6IDEuMCwgZ3JlZW46IDAuMjYzLCBibHVlOiAwLjM1MikKICAgIHN0YXRpYyBsZXQgb2sgICAgICA9IENvbG9yKHJlZDogMC4yNTEsIGdyZWVuOiAwLjk0OSwgYmx1ZTogMC41NTMpCiAgICBzdGF0aWMgbGV0IHRleHREaW0gPSBDb2xvci53aGl0ZS5vcGFjaXR5KDAuNTUpCn0KCnN0cnVjdCBDYXJkQmFja2dyb3VuZDogVmlld01vZGlmaWVyIHsKICAgIGZ1bmMgYm9keShjb250ZW50OiBDb250ZW50KSAtPiBzb21lIFZpZXcgewogICAgICAgIGNvbnRlbnQKICAgICAgICAgICAgLnBhZGRpbmcoMTQpCiAgICAgICAgICAgIC5mcmFtZShtYXhXaWR0aDogLmluZmluaXR5LCBhbGlnbm1lbnQ6IC5sZWFkaW5nKQogICAgICAgICAgICAuYmFja2dyb3VuZCgKICAgICAgICAgICAgICAgIFJvdW5kZWRSZWN0YW5nbGUoY29ybmVyUmFkaXVzOiAxNiwgc3R5bGU6IC5jb250aW51b3VzKQogICAgICAgICAgICAgICAgICAgIC5maWxsKFRoZW1lLmNhcmQub3BhY2l0eSgwLjkyKSkKICAgICAgICAgICAgKQogICAgICAgICAgICAub3ZlcmxheSgKICAgICAgICAgICAgICAgIFJvdW5kZWRSZWN0YW5nbGUoY29ybmVyUmFkaXVzOiAxNiwgc3R5bGU6IC5jb250aW51b3VzKQogICAgICAgICAgICAgICAgICAgIC5zdHJva2UoVGhlbWUuc3Ryb2tlLm9wYWNpdHkoMC41NSksIGxpbmVXaWR0aDogMSkKICAgICAgICAgICAgKQogICAgfQp9CgpleHRlbnNpb24gVmlldyB7CiAgICBmdW5jIGNhcmQoKSAtPiBzb21lIFZpZXcgeyBtb2RpZmllcihDYXJkQmFja2dyb3VuZCgpKSB9CgogICAgZnVuYyBwbGFjZWhvbGRlcjxDb250ZW50OiBWaWV3PigKICAgICAgICB3aGVuIHNob3VsZFNob3c6IEJvb2wsCiAgICAgICAgYWxpZ25tZW50OiBBbGlnbm1lbnQgPSAubGVhZGluZywKICAgICAgICBAVmlld0J1aWxkZXIgcGxhY2Vob2xkZXI6ICgpIC0+IENvbnRlbnQKICAgICkgLT4gc29tZSBWaWV3IHsKICAgICAgICBaU3RhY2soYWxpZ25tZW50OiBhbGlnbm1lbnQpIHsKICAgICAgICAgICAgcGxhY2Vob2xkZXIoKS5vcGFjaXR5KHNob3VsZFNob3cgPyAxIDogMCkKICAgICAgICAgICAgc2VsZgogICAgICAgIH0KICAgIH0KfQo=' | base64 -d > DDoSDark/Theme.swift
+          fi
+          if [ ! -f Info.plist ]; then
+            echo "Thieu Info.plist -> tao lai"
+            echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCFET0NUWVBFIHBsaXN0IFBVQkxJQyAiLS8vQXBwbGUvL0RURCBQTElTVCAxLjAvL0VOIiAiaHR0cDovL3d3dy5hcHBsZS5jb20vRFREcy9Qcm9wZXJ0eUxpc3QtMS4wLmR0ZCI+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPgo8ZGljdD4KCTxrZXk+Q0ZCdW5kbGVEZXZlbG9wbWVudFJlZ2lvbjwva2V5PgoJPHN0cmluZz52aTwvc3RyaW5nPgoJPGtleT5DRkJ1bmRsZURpc3BsYXlOYW1lPC9rZXk+Cgk8c3RyaW5nPmRkb3MgRGFyazwvc3RyaW5nPgoJPGtleT5DRkJ1bmRsZUV4ZWN1dGFibGU8L2tleT4KCTxzdHJpbmc+JChFWEVDVVRBQkxFX05BTUUpPC9zdHJpbmc+Cgk8a2V5PkNGQnVuZGxlSWRlbnRpZmllcjwva2V5PgoJPHN0cmluZz4kKFBST0RVQ1RfQlVORExFX0lERU5USUZJRVIpPC9zdHJpbmc+Cgk8a2V5PkNGQnVuZGxlSW5mb0RpY3Rpb25hcnlWZXJzaW9uPC9rZXk+Cgk8c3RyaW5nPjYuMDwvc3RyaW5nPgoJPGtleT5DRkJ1bmRsZU5hbWU8L2tleT4KCTxzdHJpbmc+RERvU0Rhcms8L3N0cmluZz4KCTxrZXk+Q0ZCdW5kbGVQYWNrYWdlVHlwZTwva2V5PgoJPHN0cmluZz5BUFBMPC9zdHJpbmc+Cgk8a2V5PkNGQnVuZGxlU2hvcnRWZXJzaW9uU3RyaW5nPC9rZXk+Cgk8c3RyaW5nPiQoTUFSS0VUSU5HX1ZFUlNJT04pPC9zdHJpbmc+Cgk8a2V5PkNGQnVuZGxlVmVyc2lvbjwva2V5PgoJPHN0cmluZz4kKENVUlJFTlRfUFJPSkVDVF9WRVJTSU9OKTwvc3RyaW5nPgoJPGtleT5MU1JlcXVpcmVzSVBob25lT1M8L2tleT4KCTx0cnVlLz4KCTxrZXk+VUlMYXVuY2hTY3JlZW48L2tleT4KCTxkaWN0Lz4KCTxrZXk+VUlVc2VySW50ZXJmYWNlU3R5bGU8L2tleT4KCTxzdHJpbmc+RGFyazwvc3RyaW5nPgoJPGtleT5VSVJlcXVpcmVzRnVsbFNjcmVlbjwva2V5PgoJPGZhbHNlLz4KCTxrZXk+VUlTdXBwb3J0ZWRJbnRlcmZhY2VPcmllbnRhdGlvbnM8L2tleT4KCTxhcnJheT4KCQk8c3RyaW5nPlVJSW50ZXJmYWNlT3JpZW50YXRpb25Qb3J0cmFpdDwvc3RyaW5nPgoJPC9hcnJheT4KCTxrZXk+VUlTdXBwb3J0ZWRJbnRlcmZhY2VPcmllbnRhdGlvbnN+aXBhZDwva2V5PgoJPGFycmF5PgoJCTxzdHJpbmc+VUlJbnRlcmZhY2VPcmllbnRhdGlvblBvcnRyYWl0PC9zdHJpbmc+CgkJPHN0cmluZz5VSUludGVyZmFjZU9yaWVudGF0aW9uUG9ydHJhaXRVcHNpZGVEb3duPC9zdHJpbmc+CgkJPHN0cmluZz5VSUludGVyZmFjZU9yaWVudGF0aW9uTGFuZHNjYXBlTGVmdDwvc3RyaW5nPgoJCTxzdHJpbmc+VUlJbnRlcmZhY2VPcmllbnRhdGlvbkxhbmRzY2FwZVJpZ2h0PC9zdHJpbmc+Cgk8L2FycmF5PgoJPGtleT5VSVJlcXVpcmVkRGV2aWNlQ2FwYWJpbGl0aWVzPC9rZXk+Cgk8YXJyYXk+CgkJPHN0cmluZz5hcm02NDwvc3RyaW5nPgoJPC9hcnJheT4KCTxrZXk+TlNBcHBUcmFuc3BvcnRTZWN1cml0eTwva2V5PgoJPGRpY3Q+CgkJPGtleT5OU0FsbG93c0FyYml0cmFyeUxvYWRzPC9rZXk+CgkJPHRydWUvPgoJCTxrZXk+TlNBbGxvd3NMb2NhbE5ldHdvcmtpbmc8L2tleT4KCQk8dHJ1ZS8+Cgk8L2RpY3Q+Cgk8a2V5Pk5TTG9jYWxOZXR3b3JrVXNhZ2VEZXNjcmlwdGlvbjwva2V5PgoJPHN0cmluZz7hu6huZyBk4bulbmcgZ+G7rWkgcmVxdWVzdCB04bubaSDEkeG7i2EgY2jhu4kgbeG7pWMgdGnDqnUsIGJhbyBn4buTbSB0aGnhur90IGLhu4sgdHJvbmcgbeG6oW5nIExBTi48L3N0cmluZz4KPC9kaWN0Pgo8L3BsaXN0Pgo=' | base64 -d > Info.plist
+          fi
+          cat > project.yml <<'YML'
+          name: DDoSDark
+          options:
+            bundleIdPrefix: com.darkddos
+            deploymentTarget:
+              iOS: "15.0"
+            createIntermediateGroups: true
+          settings:
+            base:
+              SWIFT_VERSION: "5.0"
+              CODE_SIGNING_ALLOWED: "NO"
+              CODE_SIGNING_REQUIRED: "NO"
+              CODE_SIGN_IDENTITY: ""
+          targets:
+            DDoSDark:
+              type: application
+              platform: iOS
+              sources:
+                - path: DDoSDark
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.darkddos.ddosdark
+                  PRODUCT_NAME: DDoSDark
+                  INFOPLIST_FILE: Info.plist
+                  GENERATE_INFOPLIST_FILE: "NO"
+                  MARKETING_VERSION: "1.0"
+                  CURRENT_PROJECT_VERSION: "1"
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  SWIFT_OPTIMIZATION_LEVEL: "-O"
+                  ONLY_ACTIVE_ARCH: "NO"
+          schemes:
+            DDoSDark:
+              build:
+                targets:
+                  DDoSDark: all
+              run:
+                config: Release
+          YML
+          echo "--- file se bien dich ---"
+          ls -l DDoSDark
+          for f in App.swift ContentView.swift Theme.swift; do
+            test -f DDoSDark/$f || { echo "THIEU $f"; exit 1; }
+          done
+
+      - name: Cài XcodeGen
+        run: |
+          set -e
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: Tạo project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project DDoSDark.xcodeproj -scheme DDoSDark \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee xcodebuild.log
+
+      - name: Đóng gói IPA
+        run: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/DDoSDark.app"
+          test -d "$APP" || { echo "APP_NOT_FOUND"; find build/Build/Products -maxdepth 2 -name "*.app" || true; exit 1; }
+          rm -rf Payload ddos-Dark.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry ddos-Dark.ipa Payload
+          rm -rf Payload
+          ls -lh ddos-Dark.ipa
+
+      - name: Tải IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ddos-Dark-ipa
+          path: ddos-Dark.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Tải log (khi lỗi)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
